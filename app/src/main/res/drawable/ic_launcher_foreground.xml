@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Two overlapping speech bubbles inside the adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#F6F0E3"
+        android:pathData="M38,34 H52 A8,8 0 0 1 60,42 V50 A8,8 0 0 1 52,58 H38 A8,8 0 0 1 30,50 V42 A8,8 0 0 1 38,34 Z" />
+    <path
+        android:fillColor="#F6F0E3"
+        android:pathData="M42,58 L40,66 L34,58 Z" />
+    <path
+        android:fillColor="#1B2722"
+        android:pathData="M36.2,45.4 A2.2,2.2 0 1 1 40.6,45.4 A2.2,2.2 0 1 1 36.2,45.4 Z" />
+    <path
+        android:fillColor="#1B2722"
+        android:pathData="M42.7,45.4 A2.2,2.2 0 1 1 47.1,45.4 A2.2,2.2 0 1 1 42.7,45.4 Z" />
+
+    <path
+        android:fillColor="#B24A30"
+        android:pathData="M56,44 H70 A8,8 0 0 1 78,52 V60 A8,8 0 0 1 70,68 H56 A8,8 0 0 1 48,60 V52 A8,8 0 0 1 56,44 Z" />
+    <path
+        android:fillColor="#B24A30"
+        android:pathData="M64,68 L66,76 L58,68 Z" />
+    <path
+        android:fillColor="#F6F0E3"
+        android:pathData="M59,55.5 A2,2 0 1 1 63,55.5 A2,2 0 1 1 59,55.5 Z" />
+    <path
+        android:fillColor="#F6F0E3"
+        android:pathData="M65,55.5 A2,2 0 1 1 69,55.5 A2,2 0 1 1 65,55.5 Z" />
+    <path
+        android:fillColor="#F6F0E3"
+        android:pathData="M71,55.5 A2,2 0 1 1 75,55.5 A2,2 0 1 1 71,55.5 Z" />
+</vector>
