@@ -1,0 +1,11 @@
+Initial release.
+
+- Two-character AI roleplay with alternating turns
+- Six-digit PIN app lock; no username or password
+- OpenAI Chat Completions and Anthropic Messages support
+- Blank API Key support for local or private model endpoints
+- Up to 10 .md/.txt character files per character
+- Pause, stop, and resume; long-term memory
+- Markdown, TXT, and JSON export
+- 12 UI languages, Android 8.0+ support
+- F-Droid-friendly build

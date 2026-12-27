@@ -1,0 +1,27 @@
+Roleplay Studio is a local-first Android app for two-character AI roleplay. Set up two characters, give each one a name and one to ten .md or .txt character files, write a scene, and watch the two characters continue the story one line at a time.
+
+SIX-DIGIT PIN, NO USERNAME OR PASSWORD
+The app is private to your device. During setup you choose a six-digit PIN; every cold start asks for it. There are no usernames, passwords, accounts or servers run by the project. The PIN is hashed with PBKDF2-HMAC-SHA256 and a random salt, and it can be changed from the App lock settings tab.
+
+TWO CHARACTERS, ALTERNATING TURNS
+Every model request generates only the next line for the current character. Character A speaks first, then character B, and the app continues in that order. You can pause or stop at any point and continue from the same place, even after closing the app.
+
+BRING YOUR OWN MODEL
+Connect to an OpenAI Chat Completions or Anthropic Messages compatible endpoint, fetch the available models, and choose a model. API keys are stored encrypted with an Android Keystore AES-GCM key. Endpoints on localhost or private networks, such as Ollama on http://127.0.0.1:11434/v1, may leave the API key blank. Public endpoints still require a key. The app only contacts the model endpoint that you configure.
+
+LONG STORIES, CONTROLLED CONTEXT
+Set the number of rounds, temperature, maximum reply tokens and context window. Long-term memory can summarize earlier scenes automatically so the characters keep continuity in long conversations. The default reply limit is 4096 tokens so reasoning-capable local models have room to think and answer.
+
+YOUR CHARACTER FILES
+Each character can have up to ten Markdown or plain-text files. Import them with the system file picker or create a new .md/.txt file from text inside the app. Character files, scene and conversation history are stored in the app's private storage.
+
+PAUSE, EXPORT, AND PICK UP LATER
+Pause, continue or stop generation at any time. Conversations remain on the device and can be reopened later. Export a transcript as Markdown, TXT or JSON through Android's file picker.
+
+MADE FOR EVERYDAY USE
+A calm, white editorial interface in 12 languages: English, Simplified Chinese, Traditional Chinese, Spanish, French, German, Portuguese, Russian, Japanese, Korean, Arabic and Hindi. The PIN login screen is English. The app supports Android 8.0 and newer and works on phones and tablets in portrait or landscape. It needs no Google Play services, ads, tracking or analytics.
+
+F-DROID FRIENDLY
+The APK is built without dependency metadata in the signing block, as required by F-Droid scanners. The release build is unsigned; F-Droid or the distributor can sign it.
+
+Requirements: Android 8.0 (API 26) or higher.

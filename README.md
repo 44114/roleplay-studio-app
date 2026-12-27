@@ -77,6 +77,18 @@ app/build/outputs/apk/debug/app-debug.apk
 
 调试构建使用本地 debug 签名；release 构建默认不附加签名配置，适合由 F-Droid 或发布者自行签名。
 
+## F-Droid / Fastlane 元数据
+
+`fastlane/metadata/android/en-US/` 按 F-Droid 的 Fastlane 布局提供应用商店信息：
+
+- `short_description.txt`：80 字符以内的简短描述；
+- `full_description.txt`：应用完整介绍；
+- `images/icon.png`：512×512 应用图标；
+- `images/phoneScreenshots/`：5 张 1080×1920 手机截图；
+- `changelogs/1.txt`：对应当前 `versionCode = 1` 的更新说明。
+
+以后增加 `versionCode` 时，在 `changelogs/` 中新增 `<versionCode>.txt` 即可。元数据不依赖其他项目或仓库。
+
 ## 在设备上测试
 
 安装：
@@ -132,6 +144,6 @@ adb -s <device-serial> reverse tcp:38081 tcp:38081
 
 ## 许可证
 
-本项目沿用 Roleplay Studio 的 **GNU Affero General Public License v3.0 only**（AGPL-3.0-only）。完整条款见 [LICENSE](LICENSE)。
+本项目以 **GNU Affero General Public License v3.0 only**（AGPL-3.0-only）授权。完整条款见 [LICENSE](LICENSE)。
 
 本项目是一个独立的 Android 客户端实现，参考了 Roleplay Studio 网页版的提示词、生成流程、导出结构和视觉语言。
