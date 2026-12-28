@@ -29,6 +29,14 @@ Roleplay Studio 的独立 Android 原生客户端，使用 Kotlin 和 Jetpack Co
 - 没有找回 PIN 的网络流程；如果忘记 PIN，只能清除应用数据后重新初始化。
 - 为了兼容本地模型服务，应用允许明文 HTTP 端点；连接公网服务时应使用 HTTPS 端点。
 
+### 网络与隐私
+
+- 应用代码不包含任何硬编码的 API 服务地址，也不会访问广告、统计、崩溃上报或自动更新服务器。
+- 所有 HTTP 请求只发往用户在设置中填写的 API 端点主机；「获取模型」使用同一主机派生出的 `/models` 地址。
+- 应用不跟随 HTTP 重定向。如果端点返回 3xx，应用会显示错误并要求用户把端点改为最终地址，避免连接用户未填写的服务器。
+- DNS 解析、系统代理和 VPN 属于操作系统网络设置，由用户控制。
+- APK 只声明 `INTERNET` 这一个普通权限（以及 AndroidX 自动生成的动态接收器权限）；没有存储、位置、相机等额外权限。文件选择通过系统文档选择器完成，不需要存储权限。
+
 ### 构建
 
 需要 JDK 17、Android SDK Platform 35 以及 Android SDK Build-Tools。项目使用 Gradle Wrapper，Gradle 版本为 8.9。
@@ -181,6 +189,14 @@ Roleplay Studio 的獨立 Android 原生用戶端，使用 Kotlin 和 Jetpack Co
 - 沒有找回 PIN 的網路流程；如果忘記 PIN，只能清除應用程式資料後重新初始化。
 - 為了相容本機模型服務，應用程式允許明文 HTTP 端點；連線公網服務時應使用 HTTPS 端點。
 
+### 網路與隱私
+
+- 應用程式程式碼不包含任何硬編碼的 API 服務位址，也不會存取廣告、統計、崩潰回報或自動更新伺服器。
+- 所有 HTTP 請求只會送往使用者在設定中填寫的 API 端點主機；「取得模型」使用同一主機衍生出的 `/models` 位址。
+- 應用程式不跟隨 HTTP 重新導向。如果端點傳回 3xx，應用程式會顯示錯誤並要求使用者把端點改為最終位址，避免連線到使用者未填寫的伺服器。
+- DNS 解析、系統代理和 VPN 屬於作業系統網路設定，由使用者控制。
+- APK 只宣告 `INTERNET` 這一個一般權限（以及 AndroidX 自動產生的動態接收器權限）；沒有儲存、位置、相機等額外權限。檔案選擇透過系統文件選擇器完成，不需要儲存權限。
+
 ### 建構
 
 需要 JDK 17、Android SDK Platform 35 以及 Android SDK Build-Tools。專案使用 Gradle Wrapper，Gradle 版本為 8.9。
@@ -332,6 +348,14 @@ An independent native Android client for Roleplay Studio, built with Kotlin and 
 - The PIN is a device-local app lock, not a server account. Every cold start requires the PIN.
 - There is no network flow for recovering a forgotten PIN; the only option is to clear the app data and set it up again.
 - Cleartext HTTP endpoints are allowed for local model servers; use HTTPS when connecting to public services.
+
+### Network and privacy
+
+- The app code contains no hardcoded API service URLs and does not contact ad, analytics, crash-reporting, or auto-update servers.
+- All HTTP requests go only to the API endpoint host the user entered in settings; "Fetch models" derives its `/models` URL from the same host.
+- The app does not follow HTTP redirects. If an endpoint returns 3xx, the app shows an error and asks the user to set the endpoint to the final URL, so it never connects to a server the user did not enter.
+- DNS resolution, system proxies, and VPNs are operating-system network settings controlled by the user.
+- The APK declares only the `INTERNET` normal permission (plus AndroidX's auto-generated dynamic receiver permission); there are no storage, location, or camera permissions. File picking uses the system document picker and needs no storage permission.
 
 ### Building
 

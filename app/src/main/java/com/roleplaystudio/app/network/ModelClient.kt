@@ -75,6 +75,7 @@ class ModelClient(
                 val status = response.code
                 val text = response.use { it.body?.string().orEmpty() }
                 if (!response.isSuccessful) {
+                    if (isRedirect(status)) throw redirectFailure(status, url)
                     val message = httpErrorDetail(status, text, url)
                     val retryable = retryableStatus(status)
                     if (!retryable || attempt == maxAttempts) {
@@ -301,6 +302,7 @@ class ModelClient(
         val status = finalResponse.code
         val text = finalResponse.use { it.body?.string().orEmpty() }
         if (!finalResponse.isSuccessful) {
+            if (isRedirect(status)) throw redirectFailure(status, url)
             if (status == 404) {
                 throw ProviderException(
                     I18n.t(
@@ -396,6 +398,21 @@ class ModelClient(
         status == 408 || status == 409 || status == 425 || status == 429 ||
             (status >= 500 && status != 501)
 
+    private fun isRedirect(status: Int): Boolean =
+        status == 301 || status == 302 || status == 303 || status == 307 || status == 308
+
+    /**
+     * Redirects are never followed: a redirect target might be a server the
+     * user did not enter. The user must update the endpoint to the final URL.
+     */
+    private fun redirectFailure(status: Int, url: String): ProviderException = ProviderException(
+        I18n.t(
+            "接口返回了重定向（HTTP {status}）。应用不会自动跳转到其他地址；请把 API 端点改为最终地址后重试。请求地址：{url}",
+            "status" to status,
+            "url" to url,
+        ),
+    )
+
     private fun parseRetryAfterMs(response: Response): Long {
         val raw = response.header("retry-after") ?: return 0L
         val seconds = raw.trim().toLongOrNull()
@@ -470,8 +487,10 @@ class ModelClient(
             .readTimeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
-            .followRedirects(true)
-            .followSslRedirects(true)
+            // Never follow redirects: the app may only connect to the host the
+            // user explicitly entered. Redirect targets could be other servers.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 }

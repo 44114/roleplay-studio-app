@@ -8,6 +8,7 @@ import com.roleplaystudio.app.Job
 import com.roleplaystudio.app.JobApi
 import com.roleplaystudio.app.Message
 import com.roleplaystudio.app.SettingFile
+import com.roleplaystudio.app.network.ModelClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -143,6 +144,14 @@ class EndpointAndPromptTest {
         assertTrue(prompt.contains("Aria is an archivist."))
         assertTrue(prompt.contains("They met in the rain."))
         assertTrue(prompt.contains("Bram"))
+    }
+
+    @Test
+    fun httpClientNeverFollowsRedirectsOrRetriesImplicitly() {
+        val client = ModelClient.defaultClient()
+        assertFalse(client.followRedirects)
+        assertFalse(client.followSslRedirects)
+        assertFalse(client.retryOnConnectionFailure)
     }
 
     private fun sampleJob(): Job {
