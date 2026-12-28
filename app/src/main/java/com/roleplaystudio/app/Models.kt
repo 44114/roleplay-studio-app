@@ -13,7 +13,6 @@ const val MAX_SCENARIO_CHARS = 6_000
 const val MIN_ROUNDS = 1
 const val MAX_ROUNDS = 10_000
 const val DEFAULT_ROUNDS = 1000
-const val MEMORY_BATCH = 20
 
 @Serializable
 data class SettingFile(
@@ -32,7 +31,7 @@ data class Character(
 data class AdvancedSettings(
     val temperature: Double = 0.9,
     val maxTokens: Int = 4096,
-    val contextMessages: Int = 40,
+    val contextWindow: Int = com.roleplaystudio.app.domain.CONTEXT_WINDOW_DEFAULT,
     val memory: Boolean = true,
 )
 

@@ -7,6 +7,7 @@ import com.roleplaystudio.app.FORMAT_OPENAI
 import com.roleplaystudio.app.Job
 import com.roleplaystudio.app.JobApi
 import com.roleplaystudio.app.Message
+import com.roleplaystudio.app.MemoryState
 import com.roleplaystudio.app.SettingFile
 import com.roleplaystudio.app.network.ModelClient
 import org.junit.Assert.assertEquals
@@ -152,6 +153,80 @@ class EndpointAndPromptTest {
         assertFalse(client.followRedirects)
         assertFalse(client.followSslRedirects)
         assertFalse(client.retryOnConnectionFailure)
+    }
+
+    @Test
+    fun tokenBudgetUsesSeventyPercentAndSafetyHeadroom() {
+        assertEquals(0.70, CONTEXT_BUDGET_RATIO, 0.0)
+        assertEquals(32_768, AdvancedSettings().contextWindow)
+        assertEquals(22_937, inputTokenBudget(32_768, 4_096))
+        assertEquals(70_000, inputTokenBudget(100_000, 1_000))
+        assertEquals(2_867, inputTokenBudget(4_096, 800))
+        assertEquals(0, inputTokenBudget(4_096, 5_000))
+        assertEquals(6, estimateTokens("雨夜旧书店"))
+        assertEquals(2, estimateTokens("hello"))
+    }
+
+    @Test
+    fun tokenContextWindowIsValidatedAgainstOutputReserve() {
+        val parsed = Validation.parseAdvanced("0.9", "4096", "32768", true)
+        assertEquals(32_768, parsed.contextWindow)
+        assertTrue(parsed.memory)
+
+        var rejected = false
+        try {
+            Validation.parseAdvanced("0.9", "4096", "1023", true)
+        } catch (error: ValidationException) {
+            rejected = true
+            assertTrue(error.message.orEmpty().contains("1024"))
+        }
+        assertTrue(rejected)
+
+        rejected = false
+        try {
+            Validation.parseAdvanced("0.9", "4096", "4096", true)
+        } catch (error: ValidationException) {
+            rejected = true
+            assertTrue(error.message.orEmpty().contains("上下文窗口过小"))
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
+    fun tokenBudgetTrimsDialogueHistoryAndKeepsAlternation() {
+        val messages = (0 until 20).map { i ->
+            Message(
+                seq = i + 1,
+                round = i / 2 + 1,
+                speaker = if (i % 2 == 0) "A" else "B",
+                name = if (i % 2 == 0) "Aria" else "Bram",
+                content = "第${i + 1}句：" + "雨".repeat(120),
+                createdAt = "2026-01-01T00:00:00Z",
+            )
+        }
+        val job = sampleJob().copy(
+            messages = messages,
+            memory = MemoryState(summary = "旧摘要", through = 0),
+            settings = AdvancedSettings(maxTokens = 256, contextWindow = 4096, memory = true),
+        )
+        val speaker = job.characters.first { it.id == "A" }
+        val other = job.characters.first { it.id == "B" }
+        val built = Prompting.buildDialogueMessages(job, speaker, other, start = 0, tokenBudget = 600)
+        assertTrue(built.isNotEmpty())
+        assertTrue(estimateWireMessagesTokens(built) <= 600)
+        assertEquals("user", built.first().role)
+        assertEquals("user", built.last().role)
+        built.forEachIndexed { index, message ->
+            assertEquals(if (index % 2 == 0) "user" else "assistant", message.role)
+        }
+        assertTrue(built.any { it.content.contains("第20句") })
+        assertFalse(built.any { it.content.contains("第1句") })
+        assertTrue(built.last().content.contains("现在轮到你——「Aria」——发言"))
+
+        val cut = Prompting.findCompressionCut(job, 600)
+        assertTrue(cut in 1..19)
+        val end = Prompting.chooseSummaryEnd(job, cut, 2000)
+        assertTrue(end in 1..cut)
     }
 
     private fun sampleJob(): Job {

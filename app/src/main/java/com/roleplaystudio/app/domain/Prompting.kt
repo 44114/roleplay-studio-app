@@ -2,6 +2,10 @@ package com.roleplaystudio.app.domain
 
 import com.roleplaystudio.app.Character
 import com.roleplaystudio.app.Job
+import com.roleplaystudio.app.Message
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 data class WireMessage(
     val role: String,
@@ -46,17 +50,24 @@ object Prompting {
      * from the current speaker's point of view. Consecutive same-role messages
      * are merged so strict APIs such as Anthropic always see an alternation.
      */
-    fun buildDialogueMessages(job: Job, speaker: Character, other: Character): List<WireMessage> {
-        val all = job.messages
-        val idealStart = maxOf(0, all.size - job.settings.contextMessages)
-        val start = if (job.settings.memory) minOf(idealStart, job.memory.through) else idealStart
-        val recent = all.drop(start)
-
-        val mapped = recent.map { message ->
+    private fun buildDialogueMessagesFrom(
+        job: Job,
+        speaker: Character,
+        other: Character,
+        recent: List<Message>,
+        lastContentOverride: String? = null,
+    ): List<WireMessage> {
+        val mapped = recent.mapIndexed { index, message ->
+            val content =
+                if (index == recent.lastIndex && lastContentOverride != null) {
+                    lastContentOverride
+                } else {
+                    message.content
+                }
             if (message.speaker == speaker.id) {
-                WireMessage("assistant", message.content)
+                WireMessage("assistant", content)
             } else {
-                WireMessage("user", "【${message.name}】\n${message.content}")
+                WireMessage("user", "【${message.name}】\n$content")
             }
         }
         val merged = mutableListOf<WireMessage>()
@@ -90,6 +101,116 @@ object Prompting {
             merged += WireMessage("user", instruction)
         }
         return merged
+    }
+
+    fun buildDialogueMessages(
+        job: Job,
+        speaker: Character,
+        other: Character,
+        start: Int = if (job.settings.memory) job.memory.through else 0,
+        tokenBudget: Int? = null,
+    ): List<WireMessage> {
+        val all = job.messages
+        val safeStart = start.coerceIn(0, all.size)
+        if (tokenBudget == null || tokenBudget <= 0) {
+            return buildDialogueMessagesFrom(job, speaker, other, all.drop(safeStart))
+        }
+        if (safeStart >= all.size) {
+            return buildDialogueMessagesFrom(job, speaker, other, emptyList())
+        }
+
+        // Pick a suffix of the unsummarized history first, then verify the
+        // exact wire representation. This keeps the hot path linear.
+        var candidateStart = all.size
+        var used = 0
+        for (i in all.lastIndex downTo safeStart) {
+            val cost = estimateMessageTokens(all[i]) + 8
+            if (candidateStart < all.size && used + cost > tokenBudget) break
+            used += cost
+            candidateStart = i
+        }
+
+        var built = buildDialogueMessagesFrom(job, speaker, other, all.drop(candidateStart))
+        while (estimateWireMessagesTokens(built) > tokenBudget && candidateStart < all.lastIndex) {
+            candidateStart += 1
+            built = buildDialogueMessagesFrom(job, speaker, other, all.drop(candidateStart))
+        }
+        if (estimateWireMessagesTokens(built) <= tokenBudget) return built
+
+        // Only the newest message remains. Keep its tail so the latest context
+        // is preserved, trimming it only enough to fit the hard token budget.
+        val newest = all.last()
+        val codePoints = newest.content.codePoints().toArray()
+        var lo = 0
+        var hi = codePoints.size
+        var best: List<WireMessage>? = null
+        while (lo <= hi) {
+            val keep = (lo + hi) / 2
+            val content =
+                if (keep == 0) {
+                    ""
+                } else {
+                    String(codePoints, codePoints.size - keep, keep)
+                }
+            val candidate =
+                buildDialogueMessagesFrom(job, speaker, other, listOf(newest), content)
+            if (estimateWireMessagesTokens(candidate) <= tokenBudget) {
+                best = candidate
+                lo = keep + 1
+            } else {
+                hi = keep - 1
+            }
+        }
+        return best ?: buildDialogueMessagesFrom(job, speaker, other, listOf(newest), "")
+    }
+
+    /**
+     * Choose where to split the unsummarized transcript for compression.
+     * Recent messages are kept for the live prompt; older ones are summarized.
+     */
+    fun findCompressionCut(job: Job, availableHistoryTokens: Int): Int {
+        val start = if (job.settings.memory) job.memory.through else 0
+        if (start >= job.messages.size) return start
+        val keepTarget =
+            max(0, floor(max(0, availableHistoryTokens) * COMPRESSION_KEEP_RATIO).toInt())
+        var cut = job.messages.size
+        var used = 0
+        for (i in job.messages.lastIndex downTo start) {
+            val cost = estimateMessageTokens(job.messages[i]) + 8
+            if (cut < job.messages.size && used + cost > keepTarget) break
+            used += cost
+            cut = i
+        }
+        return cut
+    }
+
+    /**
+     * Pick the largest old-message batch that still fits the summary request's
+     * own input budget.
+     */
+    fun chooseSummaryEnd(job: Job, cut: Int, summaryBudget: Int): Int {
+        val start = max(0, job.memory.through)
+        val limit = min(cut, job.messages.size - 1)
+        if (limit <= start) return start
+        val system = summarySystemPrompt()
+        val baseUser = summaryUserPrompt(job, start)
+        var used = estimateTokens(system) + estimateTokens(baseUser) + REQUEST_OVERHEAD_TOKENS
+        var end = start
+        while (end < limit) {
+            val message = job.messages[end]
+            val lineTokens = estimateTokens("${message.name}：${message.content}") + 2
+            if (used + lineTokens > summaryBudget) break
+            used += lineTokens
+            end += 1
+        }
+        while (end > start) {
+            val user = summaryUserPrompt(job, end)
+            if (estimatePromptTokens(system, listOf(WireMessage("user", user))) <= summaryBudget) {
+                break
+            }
+            end -= 1
+        }
+        return end
     }
 
     private fun stripCodeFence(text: String): String {
@@ -163,8 +284,8 @@ object Prompting {
         "- 输出 1–3 段或若干短条目，控制在 700 字以内；不要写“好的”或任何标题。",
     ).joinToString("\n")
 
-    fun summaryUserPrompt(job: Job, through: Int): String {
-        val chunk = job.messages.subList(job.memory.through, through)
+    fun summaryUserPrompt(job: Job, end: Int): String {
+        val chunk = job.messages.subList(job.memory.through, end)
         val transcript = chunk.joinToString("\n\n") { "${it.name}：${it.content}" }
         return listOf(
             "【场景】\n${job.scenario}",

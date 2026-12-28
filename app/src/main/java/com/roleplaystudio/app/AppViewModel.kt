@@ -2,6 +2,7 @@ package com.roleplaystudio.app
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.roleplaystudio.app.data.AppStore
@@ -9,9 +10,17 @@ import com.roleplaystudio.app.data.FileImporter
 import com.roleplaystudio.app.data.I18n
 import com.roleplaystudio.app.data.PinHasher
 import com.roleplaystudio.app.domain.Prompting
+import com.roleplaystudio.app.domain.MAX_COMPRESSION_PASSES
+import com.roleplaystudio.app.domain.PROMPT_TOO_LARGE_MESSAGE
+import com.roleplaystudio.app.domain.REQUEST_OVERHEAD_TOKENS
 import com.roleplaystudio.app.domain.Validation
 import com.roleplaystudio.app.domain.ValidationException
 import com.roleplaystudio.app.domain.WireMessage
+import com.roleplaystudio.app.domain.estimatePromptTokens
+import com.roleplaystudio.app.domain.estimateTokens
+import com.roleplaystudio.app.domain.inputTokenBudget
+import com.roleplaystudio.app.domain.promptTokenBudget
+import com.roleplaystudio.app.domain.summaryTokenLimit
 import com.roleplaystudio.app.network.ModelClient
 import com.roleplaystudio.app.network.ModelResult
 import com.roleplaystudio.app.network.ProviderException
@@ -53,8 +62,8 @@ data class NewJobDraft(
     val advancedExpanded: Boolean = false,
     val temperature: String = "0.9",
     val maxTokens: String = "4096",
-    val contextMessages: String = "40",
-    val contextCustom: Boolean = false,
+    val contextWindow: String = com.roleplaystudio.app.domain.CONTEXT_WINDOW_DEFAULT.toString(),
+    val contextWindowCustom: Boolean = false,
     val memory: Boolean = true,
 )
 
@@ -451,7 +460,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             advanced = Validation.parseAdvanced(
                 draft.temperature,
                 draft.maxTokens,
-                draft.contextMessages,
+                draft.contextWindow,
                 draft.memory,
             )
         } catch (error: ValidationException) {
@@ -624,12 +633,37 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val cfg = _config.value
                     ?: throw ValidationException(I18n.t("应用尚未初始化，请先完成初始设置。"))
                 val api = cfg.api()
+                val budget = promptTokenBudget(job.settings)
+                if (budget <= 0) {
+                    throw ValidationException(I18n.t(PROMPT_TOO_LARGE_MESSAGE))
+                }
                 _activity.value = I18n.t("{name} 正在思考…", "name" to speaker.name)
 
+                if (job.settings.memory) {
+                    job = autoCompressIfNeeded(job, speaker, other, api, budget)
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    _activity.value = I18n.t("{name} 正在思考…", "name" to speaker.name)
+                }
+
+                val system = Prompting.buildCharacterSystemPrompt(job, speaker, other)
+                val historyBudget = budget - estimateTokens(system) - REQUEST_OVERHEAD_TOKENS
+                if (historyBudget <= 0) {
+                    throw ValidationException(I18n.t(PROMPT_TOO_LARGE_MESSAGE))
+                }
+                val messages = Prompting.buildDialogueMessages(
+                    job = job,
+                    speaker = speaker,
+                    other = other,
+                    start = if (job.settings.memory) job.memory.through else 0,
+                    tokenBudget = historyBudget,
+                )
+                if (estimatePromptTokens(system, messages) > budget) {
+                    throw ValidationException(I18n.t(PROMPT_TOO_LARGE_MESSAGE))
+                }
                 val result = client.callModel(
                     api = api,
-                    system = Prompting.buildCharacterSystemPrompt(job, speaker, other),
-                    messages = Prompting.buildDialogueMessages(job, speaker, other),
+                    system = system,
+                    messages = messages,
                     temperature = job.settings.temperature,
                     maxTokens = job.settings.maxTokens,
                 )
@@ -663,46 +697,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     finalizeJob(job, JobStatus.COMPLETED, null)
                     return
                 }
-
-                if (job.settings.memory) {
-                    val idealStart = maxOf(0, job.messages.size - job.settings.contextMessages)
-                    if (idealStart - job.memory.through >= MEMORY_BATCH) {
-                        _activity.value = I18n.t("正在整理长期记忆…")
-                        var summaryResult: ModelResult? = null
-                        try {
-                            summaryResult = client.callModel(
-                                api = api,
-                                system = Prompting.summarySystemPrompt(),
-                                messages = listOf(
-                                    WireMessage("user", Prompting.summaryUserPrompt(job, idealStart)),
-                                ),
-                                temperature = 0.2,
-                                maxTokens = minOf(1000, maxOf(256, job.settings.maxTokens)),
-                            )
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Throwable) {
-                            // A failed memory pass does not stop the conversation.
-                        }
-                        if (summaryResult != null) {
-                            val cleaned = Prompting.cleanMemorySummary(summaryResult.text)
-                            if (cleaned.isNotEmpty()) {
-                                val summarized = job.copy(
-                                    memory = job.memory.copy(summary = cleaned, through = idealStart),
-                                    usage = job.usage.copy(
-                                        calls = job.usage.calls + 1,
-                                        inputTokens = job.usage.inputTokens + summaryResult.inputTokens,
-                                        outputTokens = job.usage.outputTokens + summaryResult.outputTokens,
-                                    ),
-                                    updatedAt = I18n.nowIso(),
-                                )
-                                persistAndPublish(summarized)
-                                job = summarized
-                            }
-                        }
-                        _activity.value = null
-                    }
-                }
             }
             finalizeJob(job, JobStatus.COMPLETED, null)
         } catch (cancelled: CancellationException) {
@@ -720,6 +714,76 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 stopMode = StopMode.NONE
             }
         }
+    }
+
+    private suspend fun autoCompressIfNeeded(
+        initial: Job,
+        speaker: Character,
+        other: Character,
+        api: ApiConfig,
+        budget: Int,
+    ): Job {
+        var job = initial
+        var announced = false
+        try {
+            for (pass in 0 until MAX_COMPRESSION_PASSES) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (!job.settings.memory) return job
+                val system = Prompting.buildCharacterSystemPrompt(job, speaker, other)
+                val fullMessages = Prompting.buildDialogueMessages(
+                    job = job,
+                    speaker = speaker,
+                    other = other,
+                    start = job.memory.through,
+                )
+                if (estimatePromptTokens(system, fullMessages) <= budget) break
+
+                val availableHistory = budget - estimateTokens(system) - REQUEST_OVERHEAD_TOKENS
+                if (availableHistory <= 0) break
+                val cut = Prompting.findCompressionCut(job, availableHistory)
+                if (cut <= job.memory.through) break
+                val summaryBudget =
+                    inputTokenBudget(job.settings.contextWindow, summaryTokenLimit(job.settings))
+                val end = Prompting.chooseSummaryEnd(job, cut, summaryBudget)
+                if (end <= job.memory.through) break
+
+                if (!announced) {
+                    announced = true
+                    _activity.value = I18n.t("正在整理长期记忆…")
+                }
+                val summaryResult = try {
+                    client.callModel(
+                        api = api,
+                        system = Prompting.summarySystemPrompt(),
+                        messages = listOf(
+                            WireMessage("user", Prompting.summaryUserPrompt(job, end)),
+                        ),
+                        temperature = 0.2,
+                        maxTokens = summaryTokenLimit(job.settings),
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    Log.w("RoleplayStudio", "自动压缩失败，将按预算裁剪当前上下文", error)
+                    break
+                }
+                val cleaned = Prompting.cleanMemorySummary(summaryResult.text)
+                if (cleaned.isEmpty()) break
+                job = job.copy(
+                    memory = job.memory.copy(summary = cleaned, through = end),
+                    usage = job.usage.copy(
+                        calls = job.usage.calls + 1,
+                        inputTokens = job.usage.inputTokens + summaryResult.inputTokens,
+                        outputTokens = job.usage.outputTokens + summaryResult.outputTokens,
+                    ),
+                    updatedAt = I18n.nowIso(),
+                )
+                persistAndPublish(job)
+            }
+        } finally {
+            if (announced) _activity.value = null
+        }
+        return job
     }
 
     private suspend fun persistAndPublish(job: Job) {

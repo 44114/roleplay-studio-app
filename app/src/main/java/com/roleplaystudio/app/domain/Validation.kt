@@ -324,14 +324,17 @@ object Validation {
             fail("单条回复上限需为 64 到 8192 之间的整数。")
         }
         val context = contextText.trim().toIntOrNull()
-            ?: fail("上下文窗口需为 8 到 200 之间的整数。")
-        if (context < 8 || context > 200) {
-            fail("上下文窗口需为 8 到 200 之间的整数。")
+            ?: fail("上下文窗口需为 1024 到 2000000 之间的整数。")
+        if (context < CONTEXT_WINDOW_MIN || context > CONTEXT_WINDOW_MAX) {
+            fail("上下文窗口需为 1024 到 2000000 之间的整数。")
+        }
+        if (inputTokenBudget(context, maxTokens) < MIN_INPUT_BUDGET_TOKENS) {
+            fail("上下文窗口过小，无法为回复留出空间；请增大上下文窗口或降低单条回复上限。")
         }
         return AdvancedSettings(
             temperature = round(temperature * 100.0) / 100.0,
             maxTokens = maxTokens,
-            contextMessages = context,
+            contextWindow = context,
             memory = memory,
         )
     }

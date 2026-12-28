@@ -359,5 +359,9 @@
   "应用启动时需要输入六位数 PIN。": "Se requiere un PIN de 6 dígitos al abrir la aplicación.",
   "对话开始后，每轮会依次调用角色 A 与角色 B 各一次。1000 轮约产生 2000 次模型调用， 开始前请确认 API 额度。PIN、接口与角色设定可随时在「接口与设定」里修改。": "Cada ronda llama a los personajes A y B en orden. 1000 rondas producen unas 2000 llamadas al modelo, así que comprueba tu cuota de API primero. El PIN, la API y los personajes se pueden cambiar en cualquier momento en \"API y ajustes\".",
   "接口返回了重定向（HTTP {status}）。应用不会自动跳转到其他地址；请把 API 端点改为最终地址后重试。请求地址：{url}": "La API devolvió una redirección (HTTP {status}). La aplicación no sigue redirecciones a otras direcciones; cambia el punto final de la API por la dirección final e inténtalo de nuevo. Dirección de la solicitud: {url}",
-  "自定义…": "Personalizado…"
+  "自定义…": "Personalizado…",
+  "上下文窗口需为 1024 到 2000000 之间的整数。": "La ventana de contexto debe ser un número entero entre 1024 y 2000000.",
+  "上下文窗口过小，无法为回复留出空间；请增大上下文窗口或降低单条回复上限。": "La ventana de contexto es demasiado pequeña para dejar espacio a la respuesta; aumenta la ventana de contexto o reduce el máximo de tokens por respuesta.",
+  "上下文窗口不足：角色设定、场景和系统指令已超出预算，请增大上下文窗口、减少设定文件或降低单条回复上限。": "Ventana de contexto insuficiente: los ajustes de los personajes, la escena y las instrucciones del sistema superan el presupuesto. Aumenta la ventana de contexto, reduce los archivos de ajustes o baja el máximo de tokens por respuesta.",
+  "开启长期记忆后，当上下文达到约 70% 时会自动压缩较早的对话。": "Con la memoria a largo plazo activada, el diálogo más antiguo se comprime automáticamente cuando el contexto alcanza aproximadamente el 70 %."
 }

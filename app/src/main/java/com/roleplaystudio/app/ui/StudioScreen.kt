@@ -110,7 +110,27 @@ import kotlinx.coroutines.withContext
 
 private const val COMPACT_COMPOSE = "compose"
 private const val COMPACT_STAGE = "stage"
-private val CONTEXT_MESSAGE_PRESETS = listOf(8, 16, 32, 40, 64, 100, 128, 200)
+private val CONTEXT_WINDOW_PRESETS =
+    listOf(4096, 8192, 16384, 32768, 65536, 131072, 200000, 262144, 1048576)
+
+private fun contextWindowLabel(value: String): String {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return "—"
+    val number = trimmed.toIntOrNull() ?: return "$trimmed tokens"
+    val label = when (number) {
+        4096 -> "4K"
+        8192 -> "8K"
+        16384 -> "16K"
+        32768 -> "32K"
+        65536 -> "64K"
+        131072 -> "128K"
+        200000 -> "200K"
+        262144 -> "256K"
+        1048576 -> "1M"
+        else -> trimmed
+    }
+    return "$label tokens"
+}
 
 private data class PendingExport(
     val content: String,
@@ -478,10 +498,7 @@ private fun ComposerPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = I18n.t(
-                                        "{count} 条发言",
-                                        "count" to draft.contextMessages.trim().ifEmpty { "—" },
-                                    ),
+                                    text = contextWindowLabel(draft.contextWindow),
                                     color = Ink,
                                     fontSize = 15.sp,
                                     modifier = Modifier.weight(1f),
@@ -496,11 +513,11 @@ private fun ComposerPanel(
                                 expanded = contextMenuExpanded,
                                 onDismissRequest = { contextMenuExpanded = false },
                             ) {
-                                CONTEXT_MESSAGE_PRESETS.forEach { value ->
+                                CONTEXT_WINDOW_PRESETS.forEach { value ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = I18n.t("{count} 条发言", "count" to value),
+                                                text = contextWindowLabel(value.toString()),
                                                 color = Ink,
                                                 fontSize = 14.sp,
                                             )
@@ -508,8 +525,8 @@ private fun ComposerPanel(
                                         onClick = {
                                             viewModel.updateNewJobDraft {
                                                 it.copy(
-                                                    contextMessages = value.toString(),
-                                                    contextCustom = false,
+                                                    contextWindow = value.toString(),
+                                                    contextWindowCustom = false,
                                                 )
                                             }
                                             contextMenuExpanded = false
@@ -526,22 +543,22 @@ private fun ComposerPanel(
                                         )
                                     },
                                     onClick = {
-                                        viewModel.updateNewJobDraft { it.copy(contextCustom = true) }
+                                        viewModel.updateNewJobDraft { it.copy(contextWindowCustom = true) }
                                         contextMenuExpanded = false
                                     },
                                     modifier = Modifier.testTag("new-context-option-custom"),
                                 )
                             }
                         }
-                        if (draft.contextCustom) {
+                        if (draft.contextWindowCustom) {
                             Spacer(Modifier.height(6.dp))
                             RpTextField(
-                                value = draft.contextMessages,
+                                value = draft.contextWindow,
                                 onValueChange = { value ->
-                                    viewModel.updateNewJobDraft { it.copy(contextMessages = value) }
+                                    viewModel.updateNewJobDraft { it.copy(contextWindow = value) }
                                 },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                suffix = I18n.t("条发言"),
+                                suffix = "tokens",
                                 testTag = "new-context",
                             )
                         }
@@ -573,6 +590,12 @@ private fun ComposerPanel(
                                 fontWeight = FontWeight.Medium,
                             )
                         }
+                        Text(
+                            text = I18n.t("开启长期记忆后，当上下文达到约 70% 时会自动压缩较早的对话。"),
+                            color = Muted,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                        )
                     }
                 }
 
