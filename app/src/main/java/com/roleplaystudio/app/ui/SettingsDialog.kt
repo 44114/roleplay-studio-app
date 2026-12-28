@@ -258,8 +258,6 @@ fun SettingsDialog(
                                 success = apiSuccess,
                                 onFormat = { newFormat ->
                                     val previousFormat = apiFormat
-                                    val previousDefault = AppViewModel.defaultModelFor(previousFormat)
-                                    val nextDefault = AppViewModel.defaultModelFor(newFormat)
                                     val convertedEndpoint = Validation.convertEndpointFormat(
                                         apiEndpoint,
                                         previousFormat,
@@ -271,9 +269,6 @@ fun SettingsDialog(
                                     }
                                     fetchedModels = null
                                     fetchError = null
-                                    if (apiModel.isBlank() || apiModel == previousDefault || apiModel == nextDefault) {
-                                        apiModel = nextDefault
-                                    }
                                 },
                                 onEndpoint = {
                                     apiEndpoint = it

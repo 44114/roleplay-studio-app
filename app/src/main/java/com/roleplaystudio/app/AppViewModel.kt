@@ -50,7 +50,7 @@ data class SetupDraft(
     val pin2: String = "",
     val format: String = FORMAT_OPENAI,
     val endpoint: String = "",
-    val model: String = "gpt-4o-mini",
+    val model: String = "",
     val apiKey: String = "",
     val characterA: SetupCharacterDraft = SetupCharacterDraft(),
     val characterB: SetupCharacterDraft = SetupCharacterDraft(),
@@ -184,18 +184,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setSetupFormat(format: String) {
         val previous = _setupDraft.value.format
         updateSetupDraft { draft ->
-            val currentModel = draft.model
-            val nextDefault = defaultModelFor(format)
-            val previousDefault = defaultModelFor(previous)
-            val model = if (
-                currentModel.isBlank() || currentModel == previousDefault || currentModel == nextDefault
-            ) {
-                nextDefault
-            } else {
-                currentModel
-            }
             val endpoint = Validation.convertEndpointFormat(draft.endpoint, previous, format)
-            draft.copy(format = format, model = model, endpoint = endpoint)
+            draft.copy(format = format, endpoint = endpoint)
         }
     }
 
@@ -946,11 +936,4 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun readPickedFiles(uris: List<Uri>): List<SettingFile> = importer.read(uris)
 
-    companion object {
-        const val DEFAULT_MODEL_OPENAI = "gpt-4o-mini"
-        const val DEFAULT_MODEL_ANTHROPIC = "claude-sonnet-4-5"
-
-        fun defaultModelFor(format: String): String =
-            if (format == FORMAT_ANTHROPIC) DEFAULT_MODEL_ANTHROPIC else DEFAULT_MODEL_OPENAI
-    }
 }

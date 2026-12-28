@@ -66,7 +66,7 @@ data class AppConfig(
 data class SavedConfig(
     val format: String = FORMAT_OPENAI,
     val endpoint: String = "",
-    val model: String = "gpt-4o-mini",
+    val model: String = "",
     val encryptedApiKey: String = "",
     val characters: List<Character> = emptyList(),
     val pin: PinRecord? = null,

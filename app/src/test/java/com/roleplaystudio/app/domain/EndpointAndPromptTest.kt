@@ -8,7 +8,9 @@ import com.roleplaystudio.app.Job
 import com.roleplaystudio.app.JobApi
 import com.roleplaystudio.app.Message
 import com.roleplaystudio.app.MemoryState
+import com.roleplaystudio.app.SavedConfig
 import com.roleplaystudio.app.SettingFile
+import com.roleplaystudio.app.SetupDraft
 import com.roleplaystudio.app.network.ModelClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,14 +22,14 @@ class EndpointAndPromptTest {
     @Test
     fun openAiBaseEndpointGetsChatCompletionsPath() {
         assertEquals(
-            "https://api.openai.com/v1/chat/completions",
-            Validation.resolveEndpoint(FORMAT_OPENAI, "https://api.openai.com/v1"),
+            "https://gateway.example.com/v1/chat/completions",
+            Validation.resolveEndpoint(FORMAT_OPENAI, "https://gateway.example.com/v1"),
         )
         assertEquals(
-            "https://api.openai.com/v1/chat/completions",
-            Validation.resolveEndpoint(FORMAT_OPENAI, "https://api.openai.com/v1/chat/completions"),
+            "https://gateway.example.com/v1/chat/completions",
+            Validation.resolveEndpoint(FORMAT_OPENAI, "https://gateway.example.com/v1/chat/completions"),
         )
-        assertNull(Validation.resolveEndpoint(FORMAT_OPENAI, "https://api.openai.com/v1/completions"))
+        assertNull(Validation.resolveEndpoint(FORMAT_OPENAI, "https://gateway.example.com/v1/completions"))
     }
 
     @Test
@@ -70,7 +72,7 @@ class EndpointAndPromptTest {
         assertTrue(Validation.isLocalEndpoint("http://127.0.0.1:11434/v1"))
         assertTrue(Validation.isLocalEndpoint("http://192.168.1.8:8080/v1"))
         assertTrue(Validation.isLocalEndpoint("http://ollama.local:11434/v1"))
-        assertFalse(Validation.isLocalEndpoint("https://api.openai.com/v1"))
+        assertFalse(Validation.isLocalEndpoint("https://gateway.example.com/v1"))
 
         val local = Validation.validateApiConfig(
             FORMAT_OPENAI,
@@ -84,14 +86,21 @@ class EndpointAndPromptTest {
         try {
             Validation.validateApiConfig(
                 FORMAT_OPENAI,
-                "https://api.openai.com/v1",
-                "gpt-4o-mini",
+                "https://gateway.example.com/v1",
+                "test-model",
                 "",
             )
         } catch (_: ValidationException) {
             remoteRejected = true
         }
         assertTrue(remoteRejected)
+    }
+
+    @Test
+    fun setupAndLegacyConfigDoNotPrefillAProviderModel() {
+        assertTrue(SetupDraft().model.isEmpty())
+        assertTrue(SetupDraft().endpoint.isEmpty())
+        assertTrue(SavedConfig().model.isEmpty())
     }
 
     @Test

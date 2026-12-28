@@ -55,11 +55,9 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, {
       object: 'list',
       data: [
-        { id: 'gpt-4o-mini', object: 'model' },
-        { id: 'gpt-4o', object: 'model' },
-        { id: 'claude-sonnet-4-5', object: 'model' },
-        { id: 'claude-opus-4-1', object: 'model' },
         { id: 'mock-model', object: 'model' },
+        { id: 'mock-model-2', object: 'model' },
+        { id: 'mock-model-3', object: 'model' },
       ],
     });
     return;
