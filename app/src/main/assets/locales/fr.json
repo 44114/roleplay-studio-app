@@ -358,5 +358,6 @@
   "当前 PIN 不正确。": "Le PIN actuel est incorrect.",
   "应用启动时需要输入六位数 PIN。": "Un PIN à 6 chiffres est demandé au démarrage de l'application.",
   "对话开始后，每轮会依次调用角色 A 与角色 B 各一次。1000 轮约产生 2000 次模型调用， 开始前请确认 API 额度。PIN、接口与角色设定可随时在「接口与设定」里修改。": "Chaque tour appelle les personnages A puis B dans l'ordre. 1000 tours représentent environ 2000 appels au modèle ; vérifiez votre quota API. Le PIN, l'API et les personnages sont modifiables à tout moment dans « API et réglages ».",
-  "接口返回了重定向（HTTP {status}）。应用不会自动跳转到其他地址；请把 API 端点改为最终地址后重试。请求地址：{url}": "L'API a renvoyé une redirection (HTTP {status}). L'application ne suit pas les redirections vers d'autres adresses ; modifiez le point de terminaison API par l'adresse finale, puis réessayez. Adresse de la requête : {url}"
+  "接口返回了重定向（HTTP {status}）。应用不会自动跳转到其他地址；请把 API 端点改为最终地址后重试。请求地址：{url}": "L'API a renvoyé une redirection (HTTP {status}). L'application ne suit pas les redirections vers d'autres adresses ; modifiez le point de terminaison API par l'adresse finale, puis réessayez. Adresse de la requête : {url}",
+  "自定义…": "Personnalisé…"
 }

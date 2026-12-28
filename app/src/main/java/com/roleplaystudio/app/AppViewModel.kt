@@ -54,6 +54,7 @@ data class NewJobDraft(
     val temperature: String = "0.9",
     val maxTokens: String = "4096",
     val contextMessages: String = "40",
+    val contextCustom: Boolean = false,
     val memory: Boolean = true,
 )
 

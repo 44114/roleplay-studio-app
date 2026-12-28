@@ -36,11 +36,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -92,6 +95,7 @@ import com.roleplaystudio.app.ui.theme.Jade
 import com.roleplaystudio.app.ui.theme.JadeDeep
 import com.roleplaystudio.app.ui.theme.JadeSoft
 import com.roleplaystudio.app.ui.theme.Line
+import com.roleplaystudio.app.ui.theme.LineStrong
 import com.roleplaystudio.app.ui.theme.Muted
 import com.roleplaystudio.app.ui.theme.Paper
 import com.roleplaystudio.app.ui.theme.Vermilion
@@ -106,6 +110,7 @@ import kotlinx.coroutines.withContext
 
 private const val COMPACT_COMPOSE = "compose"
 private const val COMPACT_STAGE = "stage"
+private val CONTEXT_MESSAGE_PRESETS = listOf(8, 16, 32, 40, 64, 100, 128, 200)
 
 private data class PendingExport(
     val content: String,
@@ -459,15 +464,87 @@ private fun ComposerPanel(
                         Spacer(Modifier.height(10.dp))
                         FieldLabel(I18n.t("上下文窗口"))
                         Spacer(Modifier.height(5.dp))
-                        RpTextField(
-                            value = draft.contextMessages,
-                            onValueChange = { value ->
-                                viewModel.updateNewJobDraft { it.copy(contextMessages = value) }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            suffix = I18n.t("条发言"),
-                            testTag = "new-context",
-                        )
+                        var contextMenuExpanded by rememberSaveable { mutableStateOf(false) }
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(1.dp, LineStrong, RoundedCornerShape(12.dp))
+                                    .background(White)
+                                    .clickable { contextMenuExpanded = true }
+                                    .padding(horizontal = 14.dp, vertical = 13.dp)
+                                    .testTag("new-context-select"),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = I18n.t(
+                                        "{count} 条发言",
+                                        "count" to draft.contextMessages.trim().ifEmpty { "—" },
+                                    ),
+                                    color = Ink,
+                                    fontSize = 15.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = null,
+                                    tint = Muted,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = contextMenuExpanded,
+                                onDismissRequest = { contextMenuExpanded = false },
+                            ) {
+                                CONTEXT_MESSAGE_PRESETS.forEach { value ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = I18n.t("{count} 条发言", "count" to value),
+                                                color = Ink,
+                                                fontSize = 14.sp,
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.updateNewJobDraft {
+                                                it.copy(
+                                                    contextMessages = value.toString(),
+                                                    contextCustom = false,
+                                                )
+                                            }
+                                            contextMenuExpanded = false
+                                        },
+                                        modifier = Modifier.testTag("new-context-option-$value"),
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = I18n.t("自定义…"),
+                                            color = Ink,
+                                            fontSize = 14.sp,
+                                        )
+                                    },
+                                    onClick = {
+                                        viewModel.updateNewJobDraft { it.copy(contextCustom = true) }
+                                        contextMenuExpanded = false
+                                    },
+                                    modifier = Modifier.testTag("new-context-option-custom"),
+                                )
+                            }
+                        }
+                        if (draft.contextCustom) {
+                            Spacer(Modifier.height(6.dp))
+                            RpTextField(
+                                value = draft.contextMessages,
+                                onValueChange = { value ->
+                                    viewModel.updateNewJobDraft { it.copy(contextMessages = value) }
+                                },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                suffix = I18n.t("条发言"),
+                                testTag = "new-context",
+                            )
+                        }
                         Spacer(Modifier.height(6.dp))
                         Row(
                             modifier = Modifier
