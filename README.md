@@ -1,8 +1,12 @@
 # Roleplay Studio for Android
 
-Roleplay Studio 的独立 Android 原生客户端仓库，使用 Kotlin 和 Jetpack Compose 实现。支持 Android 8.0（API 26）及以上版本，在手机和平板上根据可用宽度显示单栏或双栏布局。
+[简体中文](#简体中文) · [繁體中文](#繁體中文) · [English](#english)
 
-## 功能
+## 简体中文
+
+Roleplay Studio 的独立 Android 原生客户端，使用 Kotlin 和 Jetpack Compose 实现。支持 Android 8.0（API 26）及以上版本，在手机和平板上根据可用宽度显示单栏或双栏布局。
+
+### 功能
 
 - 两个角色轮流逐句生成对话，角色 A 先开口，随后按 A → B 顺序继续。
 - 兼容 OpenAI Chat Completions 和 Anthropic Messages 接口。
@@ -16,7 +20,7 @@ Roleplay Studio 的独立 Android 原生客户端仓库，使用 Kotlin 和 Jetp
 - 界面提供简体中文、繁體中文、English、Español、Français、Deutsch、Português、Русский、日本語、한국어、العربية、हिन्दी 共 12 种语言；语言跟随系统或 Android 的按应用语言设置（PIN 登录页固定为英文）。
 - 不包含 Google Play 服务、广告、统计 SDK 或第三方账号服务。
 
-## PIN 与本地数据
+### PIN 与本地数据
 
 - PIN 使用 PBKDF2-HMAC-SHA256（随机盐，120,000 次迭代）保存，不保存明文。
 - API Key 使用 Android Keystore 中的 AES-GCM 密钥加密后写入应用私有目录。
@@ -25,7 +29,7 @@ Roleplay Studio 的独立 Android 原生客户端仓库，使用 Kotlin 和 Jetp
 - 没有找回 PIN 的网络流程；如果忘记 PIN，只能清除应用数据后重新初始化。
 - 为了兼容本地模型服务，应用允许明文 HTTP 端点；连接公网服务时应使用 HTTPS 端点。
 
-## 构建
+### 构建
 
 需要 JDK 17、Android SDK Platform 35 以及 Android SDK Build-Tools。项目使用 Gradle Wrapper，Gradle 版本为 8.9。
 
@@ -35,7 +39,7 @@ Roleplay Studio 的独立 Android 原生客户端仓库，使用 Kotlin 和 Jetp
 export ANDROID_HOME=/path/to/android-sdk
 ```
 
-或者在 `android/local.properties` 中写入：
+或者在项目根目录的 `local.properties` 中写入：
 
 ```properties
 sdk.dir=/path/to/android-sdk
@@ -77,7 +81,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 调试构建使用本地 debug 签名；release 构建默认不附加签名配置，适合由 F-Droid 或发布者自行签名。
 
-## F-Droid / Fastlane 元数据
+### F-Droid / Fastlane 元数据
 
 `fastlane/metadata/android/en-US/` 按 F-Droid 的 Fastlane 布局提供应用商店信息：
 
@@ -89,7 +93,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 以后增加 `versionCode` 时，在 `changelogs/` 中新增 `<versionCode>.txt` 即可。元数据不依赖其他项目或仓库。
 
-## 在设备上测试
+### 在设备上测试
 
 安装：
 
@@ -115,11 +119,11 @@ adb -s <device-serial> reverse tcp:11434 tcp:11434
 
 部分使用自定义媒体提供者的环境（包括本次测试使用的 Waydroid Android 13 环境）可能拒绝文件选择器返回的 URI，应用会显示读取错误。此时可使用角色编辑区域中的「新建设定文件」创建 `.md` / `.txt` 设定文件。在标准 Android 设备上应优先使用系统文件选择器导入现有文件。
 
-### 本地模型说明
+#### 本地模型说明
 
 带推理阶段的本地模型（例如 Qwen3）会先消耗一部分输出 token 进行推理。应用的单条回复上限默认值为 4096，以兼容这类模型；可在「高级设置」中调整，范围为 64–8192。
 
-### 可选的 Mock 模型服务
+#### 可选的 Mock 模型服务
 
 仓库还提供了一个无第三方依赖的 Node.js mock 服务，用于做确定性的接口和生成流程测试：
 
@@ -130,7 +134,7 @@ adb -s <device-serial> reverse tcp:38081 tcp:38081
 
 端点填写 `http://127.0.0.1:38081/v1`，API Key 可填任意非空测试字符串。该服务同时支持 OpenAI 和 Anthropic 两种请求格式。
 
-## 验证记录
+### 验证记录
 
 - JVM 单元测试：8/8 通过，覆盖端点规范化、本地端点判断、PIN 校验、模型回复清理和提示词构造。
 - `:app:assembleDebug` 与 `:app:assembleRelease` 构建通过。
@@ -142,8 +146,312 @@ adb -s <device-serial> reverse tcp:38081 tcp:38081
   - 设置中修改 PIN，旧 PIN 失效、新 PIN 可登录；
   - 修改接口设置，以及使用本地端点重新获取模型列表。
 
-## 许可证
+### 许可证
 
 本项目以 **GNU Affero General Public License v3.0 only**（AGPL-3.0-only）授权。完整条款见 [LICENSE](LICENSE)。
 
 本项目是一个独立的 Android 客户端实现，参考了 Roleplay Studio 网页版的提示词、生成流程、导出结构和视觉语言。
+
+---
+
+## 繁體中文
+
+Roleplay Studio 的獨立 Android 原生用戶端，使用 Kotlin 和 Jetpack Compose 實作。支援 Android 8.0（API 26）以上版本，在手機和平板上依可用寬度顯示單欄或雙欄版面。
+
+### 功能
+
+- 兩個角色輪流逐句產生對話，角色 A 先開口，接著依 A → B 順序繼續。
+- 相容於 OpenAI Chat Completions 與 Anthropic Messages 介面。
+- 初始化時設定一個 **六位數 PIN**；每次冷啟動應用程式都需要輸入 PIN。沒有使用者名稱和密碼，也沒有網路帳號。
+- 可設定 API 端點、模型和 API Key。對於本機或私有網段的模型端點，例如 `http://127.0.0.1:11434/v1`，API Key 可以留空。
+- 可透過介面讀取模型列表，也可手動填寫模型名稱。
+- 每個角色可加入 1–10 份 `.md` / `.txt` 設定檔；既可以從系統檔案選擇器匯入，也可以在應用程式內直接輸入文字建立設定檔。
+- 支援暫停、停止和中斷點續寫；應用程式行程關閉時，產生中的對話會標記為暫停，並保留既有進度。
+- 支援長期記憶摘要、上下文視窗、創意度、單條回覆上限等進階設定。
+- 匯出 Markdown、TXT 和 JSON，使用系統檔案儲存介面寫入使用者選擇的位置。
+- 介面提供簡體中文、繁體中文、English、Español、Français、Deutsch、Português、Русский、日本語、한국어、العربية、हिन्दी 共 12 種語言；語言跟隨系統或 Android 的按應用程式語言設定（PIN 登入頁固定為英文）。
+- 不包含 Google Play 服務、廣告、統計 SDK 或第三方帳號服務。
+
+### PIN 與本機資料
+
+- PIN 使用 PBKDF2-HMAC-SHA256（隨機鹽，120,000 次迭代）儲存，不儲存明文。
+- API Key 使用 Android Keystore 中的 AES-GCM 金鑰加密後寫入應用程式私有目錄。
+- 對話和設定儲存在應用程式內部儲存空間，`allowBackup` 已關閉。
+- PIN 是裝置本機的應用程式鎖，不是伺服器帳號。每次應用程式行程冷啟動都需要輸入 PIN。
+- 沒有找回 PIN 的網路流程；如果忘記 PIN，只能清除應用程式資料後重新初始化。
+- 為了相容本機模型服務，應用程式允許明文 HTTP 端點；連線公網服務時應使用 HTTPS 端點。
+
+### 建構
+
+需要 JDK 17、Android SDK Platform 35 以及 Android SDK Build-Tools。專案使用 Gradle Wrapper，Gradle 版本為 8.9。
+
+設定 SDK 路徑（任選其一）：
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+```
+
+或者在專案根目錄的 `local.properties` 中寫入：
+
+```properties
+sdk.dir=/path/to/android-sdk
+```
+
+建構偵錯 APK：
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+APK 輸出路徑：
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+執行 JVM 單元測試：
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+建構未簽章的 release APK：
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+`app/build.gradle.kts` 的 `android` 區塊中包含 F-Droid 掃描器要求的設定：
+
+```kotlin
+    dependenciesInfo {
+        // Disable dependency metadata in APK Signing Block.
+        // F-Droid scanner rejects extra signing blocks, so this must be off.
+        includeInApk = false
+    }
+```
+
+偵錯建構使用本機 debug 簽章；release 建構預設不附加簽章設定，適合由 F-Droid 或發布者自行簽章。
+
+### F-Droid / Fastlane 中繼資料
+
+`fastlane/metadata/android/en-US/` 依 F-Droid 的 Fastlane 版面提供應用程式商店資訊：
+
+- `short_description.txt`：80 字元以內的簡短描述；
+- `full_description.txt`：應用程式完整介紹；
+- `images/icon.png`：512×512 應用程式圖示；
+- `images/phoneScreenshots/`：5 張 1080×1920 手機截圖；
+- `changelogs/1.txt`：對應目前 `versionCode = 1` 的更新說明。
+
+之後增加 `versionCode` 時，在 `changelogs/` 中新增 `<versionCode>.txt` 即可。中繼資料不依賴其他專案或倉庫。
+
+### 在裝置上測試
+
+安裝：
+
+```bash
+adb -s <device-serial> install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+如果模型服務執行在開發機上，而裝置透過 `127.0.0.1` 存取它，需要建立 ADB reverse：
+
+```bash
+adb -s <device-serial> reverse tcp:11434 tcp:11434
+```
+
+然後啟動應用程式，完成初始化：
+
+1. 設定並確認六位數 PIN。
+2. API 相容格式選擇 `OpenAI Chat Completions`。
+3. API 端點填寫 `http://127.0.0.1:11434/v1`。
+4. API Key 留空（本機端點允許留空）。
+5. 點擊「取得模型」，選擇本機模型（例如 `qwen3:4b`）。
+6. 為角色 A 和角色 B 各自建立設定檔；檔案選擇器無法使用時，可使用「新建設定檔」直接輸入文字。
+7. 完成初始化，進入工作台並開始對話。
+
+部分使用自訂媒體提供者的環境（包括本次測試使用的 Waydroid Android 13 環境）可能拒絕檔案選擇器回傳的 URI，應用程式會顯示讀取錯誤。此時可使用角色編輯區域中的「新建設定檔」建立 `.md` / `.txt` 設定檔。在標準 Android 裝置上應優先使用系統檔案選擇器匯入既有檔案。
+
+#### 本機模型說明
+
+帶推理階段的本機模型（例如 Qwen3）會先消耗一部分輸出 token 進行推理。應用程式的單條回覆上限預設值為 4096，以相容這類模型；可在「進階設定」中調整，範圍為 64–8192。
+
+#### 可選的 Mock 模型服務
+
+倉庫還提供一個沒有第三方相依的 Node.js mock 服務，用於做確定性的介面和產生流程測試：
+
+```bash
+MOCK_DELAY_MS=350 node tools/mock-model-server.mjs
+adb -s <device-serial> reverse tcp:38081 tcp:38081
+```
+
+端點填寫 `http://127.0.0.1:38081/v1`，API Key 可填任意非空測試字串。該服務同時支援 OpenAI 和 Anthropic 兩種請求格式。
+
+### 驗證記錄
+
+- JVM 單元測試：8/8 通過，涵蓋端點正規化、本機端點判斷、PIN 驗證、模型回覆清理和提示詞構造。
+- `:app:assembleDebug` 與 `:app:assembleRelease` 建構通過。
+- 在 Android 13（API 33，x86_64 Waydroid）裝置上透過 `adb` 截圖和模擬點擊驗證：
+  - 六位數 PIN 初始化、錯誤 PIN 拒絕、正確 PIN 進入工作台；
+  - 冷啟動後要求 PIN，重新啟動後已儲存的劇本仍然存在；
+  - 在 API Key 留空的情況下，使用 `http://127.0.0.1:11434/v1` 取得模型並執行 `qwen3:4b` 對話；
+  - 暫停、繼續、停止、刪除對話、Markdown 匯出；
+  - 設定中修改 PIN，舊 PIN 失效、新 PIN 可登入；
+  - 修改介面設定，以及使用本機端點重新取得模型列表。
+
+### 授權
+
+本專案以 **GNU Affero General Public License v3.0 only**（AGPL-3.0-only）授權。完整條款見 [LICENSE](LICENSE)。
+
+本專案是一個獨立的 Android 用戶端實作，參考了 Roleplay Studio 網頁版的提示詞、產生流程、匯出結構和視覺語言。
+
+---
+
+## English
+
+An independent native Android client for Roleplay Studio, built with Kotlin and Jetpack Compose. It supports Android 8.0 (API 26) and newer, and shows a single-pane or two-pane layout on phones and tablets depending on the available width.
+
+### Features
+
+- Two characters generate dialogue line by line, with character A speaking first and the turns continuing in A → B order.
+- Compatible with OpenAI Chat Completions and Anthropic Messages APIs.
+- Setup sets a **six-digit PIN**; every cold start asks for the PIN. There is no username, password, or online account.
+- The API endpoint, model, and API Key are configurable. Local or private-network endpoints such as `http://127.0.0.1:11434/v1` may leave the API Key blank.
+- Models can be listed from the API or entered manually.
+- Each character can have 1–10 `.md` / `.txt` setting files, imported through the system file picker or created in the app by entering text.
+- Supports pause, stop, and resume; if the app process is closed, an in-progress conversation is marked paused and its progress is kept.
+- Advanced settings include long-term memory summary, context window, temperature, and max reply tokens.
+- Exports Markdown, TXT, and JSON through the system save dialog to a user-chosen location.
+- The UI is available in 12 languages: Simplified Chinese, Traditional Chinese, English, Español, Français, Deutsch, Português, Русский, 日本語, 한국어, العربية, and हिन्दी. The language follows the system or Android's per-app language setting (the PIN login page is English).
+- No Google Play services, ads, analytics SDKs, or third-party account services.
+
+### PIN and local data
+
+- The PIN is stored with PBKDF2-HMAC-SHA256 (random salt, 120,000 iterations); no plaintext is kept.
+- The API Key is encrypted with an Android Keystore AES-GCM key before being written to app-private storage.
+- Conversations and settings live in the app's internal storage; `allowBackup` is disabled.
+- The PIN is a device-local app lock, not a server account. Every cold start requires the PIN.
+- There is no network flow for recovering a forgotten PIN; the only option is to clear the app data and set it up again.
+- Cleartext HTTP endpoints are allowed for local model servers; use HTTPS when connecting to public services.
+
+### Building
+
+Requires JDK 17, Android SDK Platform 35, and Android SDK Build-Tools. The project uses the Gradle Wrapper with Gradle 8.9.
+
+Set the SDK path using either option:
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+```
+
+or write to `local.properties` in the project root:
+
+```properties
+sdk.dir=/path/to/android-sdk
+```
+
+Build a debug APK:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+The APK is written to:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Run JVM unit tests:
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+Build an unsigned release APK:
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+The `android` block of `app/build.gradle.kts` includes the setting required by the F-Droid scanner:
+
+```kotlin
+    dependenciesInfo {
+        // Disable dependency metadata in APK Signing Block.
+        // F-Droid scanner rejects extra signing blocks, so this must be off.
+        includeInApk = false
+    }
+```
+
+Debug builds use the local debug signing key; release builds have no signing config by default, leaving signing to F-Droid or the distributor.
+
+### F-Droid / Fastlane metadata
+
+`fastlane/metadata/android/en-US/` provides store listing information in the F-Droid Fastlane layout:
+
+- `short_description.txt`: short description under 80 characters;
+- `full_description.txt`: full app description;
+- `images/icon.png`: 512×512 app icon;
+- `images/phoneScreenshots/`: five 1080×1920 phone screenshots;
+- `changelogs/1.txt`: release notes for the current `versionCode = 1`.
+
+When the `versionCode` is increased later, add `<versionCode>.txt` under `changelogs/`. The metadata does not depend on any other project or repository.
+
+### Testing on a device
+
+Install:
+
+```bash
+adb -s <device-serial> install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+If the model server runs on the development machine and the device reaches it through `127.0.0.1`, set up ADB reverse:
+
+```bash
+adb -s <device-serial> reverse tcp:11434 tcp:11434
+```
+
+Then launch the app and complete setup:
+
+1. Set and confirm a six-digit PIN.
+2. Choose `OpenAI Chat Completions` as the API format.
+3. Enter `http://127.0.0.1:11434/v1` as the API endpoint.
+4. Leave the API Key blank (local endpoints allow this).
+5. Choose "Fetch models" and pick a local model such as `qwen3:4b`.
+6. Create a setting file for character A and character B; if the file picker is unavailable, use "New setting file" to enter text directly.
+7. Complete setup, open the studio, and start a conversation.
+
+Some environments with a custom media provider (including the Waydroid Android 13 environment used for testing) may reject the URI returned by the file picker, and the app shows a read error. In that case, use "New setting file" in the character editor to create `.md` / `.txt` files. On standard Android devices, prefer the system file picker for importing existing files.
+
+#### Local models
+
+Local models with a reasoning stage (such as Qwen3) consume some output tokens for reasoning first. The app's default max reply tokens is 4096 for compatibility with those models; it can be adjusted under "Advanced settings" from 64 to 8192.
+
+#### Optional mock model server
+
+The repository also includes a dependency-free Node.js mock server for deterministic API and generation tests:
+
+```bash
+MOCK_DELAY_MS=350 node tools/mock-model-server.mjs
+adb -s <device-serial> reverse tcp:38081 tcp:38081
+```
+
+Use `http://127.0.0.1:38081/v1` as the endpoint and any non-empty test string as the API Key. The server supports both OpenAI and Anthropic request formats.
+
+### Verification record
+
+- JVM unit tests: 8/8 passing, covering endpoint normalization, local-endpoint detection, PIN validation, model reply cleaning, and prompt construction.
+- `:app:assembleDebug` and `:app:assembleRelease` builds pass.
+- Verified on an Android 13 (API 33, x86_64 Waydroid) device using `adb` screenshots and simulated taps:
+  - six-digit PIN setup, wrong PIN rejection, and correct PIN entering the studio;
+  - a cold start requires the PIN, and saved conversations survive a device restart;
+  - fetching a model and running a `qwen3:4b` conversation through `http://127.0.0.1:11434/v1` with a blank API Key;
+  - pause, continue, stop, conversation deletion, and Markdown export;
+  - changing the PIN in settings makes the old PIN fail and the new PIN accepted;
+  - editing API settings and refetching models with a local endpoint.
+
+### License
+
+This project is licensed under the **GNU Affero General Public License v3.0 only** (AGPL-3.0-only). See [LICENSE](LICENSE) for the full text.
+
+This is an independent Android client implementation that references the Roleplay Studio web edition for its prompts, generation flow, export structure, and visual language.
